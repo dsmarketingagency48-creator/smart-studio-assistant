@@ -211,7 +211,6 @@
   }
 
   input[type="text"],
-  input[type="password"],
   input[type="email"],
   input[type="tel"],
   input[type="number"],
@@ -639,14 +638,10 @@
                 <div class="upload-hint">JPG, PNG বা WEBP — ক্লিক করে ছবি সিলেক্ট করুন</div>
               </label>
 
-              <!-- Fast API Background Removal Control -->
+              <!-- AI Background Removal Control -->
               <div class="ai-bg-box">
-                <div style="margin-bottom:8px;">
-                  <label for="apiKeyInput" style="font-size:11.5px; color:#5b21b6; margin-bottom:3px;">remove.bg API Key (একবার বসালেই সেভ থাকবে):</label>
-                  <input type="password" id="apiKeyInput" placeholder="এখানে আপনার API Key পেস্ট করুন..." style="padding:6px 9px; font-size:12.5px;" />
-                </div>
                 <button type="button" class="btn btn-ai btn-sm" id="removeBgBtn">
-                  ⚡ ১-৩ সেকেন্ডে ব্যাকগ্রাউন্ড রিমুভ করুন
+                  ✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)
                 </button>
                 <button type="button" class="btn btn-sm" id="resetBgBtn" style="width:100%; margin-top:6px; display:none;">
                   ↩️ আসল ছবি ফিরিয়ে আনুন
@@ -744,7 +739,7 @@
           </div>
 
           <div class="notice no-print">
-            <strong>টিপস:</strong> ছবি আপলোড করে <strong>"১-৩ সেকেন্ডে ব্যাকগ্রাউন্ড রিমুভ করুন"</strong> বাটনে চাপলে দ্রুত ব্যাকগ্রাউন্ড কেটে যাবে এবং নিচের নীল, সাদা বা লাল কালার ব্যাকগ্রাউন্ড হিসেবে বসে যাবে।
+            <strong>টিপস:</strong> ছবি আপলোড করে <strong>"অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)"</strong> বাটনে ক্লিক করলে ছবির ব্যাকগ্রাউন্ড স্বয়ংক্রিয়ভাবে কেটে যাবে এবং নিচের নীল, সাদা বা লাল কালার ব্যাকগ্রাউন্ড হিসেবে বসে যাবে।
           </div>
 
           <div class="preview-stage">
@@ -1052,8 +1047,9 @@
 
   </main>
 
-<script>
-(function() {
+<script type="module">
+  import { removeBackground } from "https://esm.sh/@imgly/background-removal@1.4.5";
+
   // Tab switching
   const tabBtns = document.querySelectorAll('.tab-btn');
   const tabPanels = document.querySelectorAll('.tab-panel');
@@ -1068,17 +1064,9 @@
 
   // --- TAB 1: PHOTO STUDIO & A4 SHEET ---
   const photoInput = document.getElementById('photoInput');
-  const apiKeyInput = document.getElementById('apiKeyInput');
   const removeBgBtn = document.getElementById('removeBgBtn');
   const resetBgBtn = document.getElementById('resetBgBtn');
   const bgRemoveStatus = document.getElementById('bgRemoveStatus');
-
-  // Load & auto-save API key in browser storage
-  const savedKey = localStorage.getItem('studio_removebg_key') || '';
-  if (savedKey) apiKeyInput.value = savedKey;
-  apiKeyInput.addEventListener('input', () => {
-    localStorage.setItem('studio_removebg_key', apiKeyInput.value.trim());
-  });
 
   const photoSizeEl = document.getElementById('photoSize');
   const sheetCountEl = document.getElementById('sheetCount');
@@ -1099,4 +1087,472 @@
   let bgColor = '#1d6fd8';
   let userImg = null;
   let originalUserImg = null;
-  let
+  let uploadedPhotoFile = null;
+
+  const sizeSpecs = {
+    passport: { wMm: 40, hMm: 50, label: '40mm × 50mm', ratio: 40 / 50 },
+    stamp:    { wMm: 20, hMm: 25, label: '20mm × 25mm', ratio: 20 / 25 },
+    visa:     { wMm: 51, hMm: 51, label: '51mm × 51mm (2×2")', ratio: 1 }
+  };
+
+  swatches.forEach(sw => {
+    sw.addEventListener('click', () => {
+      swatches.forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      bgColor = sw.dataset.color;
+      customBgColor.value = rgbOrHexToHex(bgColor);
+      renderPhotoAndSheet();
+    });
+  });
+
+  customBgColor.addEventListener('input', () => {
+    swatches.forEach(s => s.classList.remove('active'));
+    bgColor = customBgColor.value;
+    renderPhotoAndSheet();
+  });
+
+  function rgbOrHexToHex(val) {
+    if (val.startsWith('#') && val.length === 7) return val;
+    return '#1d6fd8';
+  }
+
+  [photoSizeEl, sheetCountEl, suitOverlayEl, brightnessRange, contrastRange, zoomRange, cutBorderEl].forEach(el => {
+    el.addEventListener('input', () => {
+      document.getElementById('brightnessVal').textContent = brightnessRange.value + '%';
+      document.getElementById('contrastVal').textContent = contrastRange.value + '%';
+      document.getElementById('zoomVal').textContent = zoomRange.value + '%';
+      renderPhotoAndSheet();
+    });
+    el.addEventListener('change', renderPhotoAndSheet);
+  });
+
+  photoInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    uploadedPhotoFile = file;
+    bgRemoveStatus.textContent = '';
+    resetBgBtn.style.display = 'none';
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        userImg = img;
+        originalUserImg = img;
+        renderPhotoAndSheet();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // AI Background Removal Handler
+  removeBgBtn.addEventListener('click', async () => {
+    if (!uploadedPhotoFile) {
+      bgRemoveStatus.style.color = '#dc2626';
+      bgRemoveStatus.textContent = '⚠️ আগে কাস্টমারের একটি ছবি আপলোড করুন!';
+      return;
+    }
+
+    try {
+      removeBgBtn.disabled = true;
+      removeBgBtn.textContent = '⏳ প্রসেসিং হচ্ছে...';
+      bgRemoveStatus.style.color = '#1d4ed8';
+      bgRemoveStatus.textContent = 'AI ব্যাকগ্রাউন্ড কাটছে (প্রথমবার ১০-১৫ সেকেন্ড লাগতে পারে)...';
+
+      const transparentBlob = await removeBackground(uploadedPhotoFile);
+      const transparentUrl = URL.createObjectURL(transparentBlob);
+
+      const cleanImg = new Image();
+      cleanImg.onload = () => {
+        userImg = cleanImg;
+        renderPhotoAndSheet();
+        bgRemoveStatus.style.color = '#0f766e';
+        bgRemoveStatus.textContent = '✅ ব্যাকগ্রাউন্ড রিমুভ সম্পন্ন! এখন নিচ থেকে পছন্দের রঙ দিন।';
+        resetBgBtn.style.display = 'inline-flex';
+        removeBgBtn.disabled = false;
+        removeBgBtn.textContent = '✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)';
+      };
+      cleanImg.src = transparentUrl;
+    } catch (err) {
+      console.error('BG Removal Error:', err);
+      bgRemoveStatus.style.color = '#dc2626';
+      bgRemoveStatus.textContent = '❌ ব্যাকগ্রাউন্ড রিমুভ করতে সমস্যা হয়েছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।';
+      removeBgBtn.disabled = false;
+      removeBgBtn.textContent = '✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)';
+    }
+  });
+
+  // Restore Original Image
+  resetBgBtn.addEventListener('click', () => {
+    if (!originalUserImg) return;
+    userImg = originalUserImg;
+    renderPhotoAndSheet();
+    resetBgBtn.style.display = 'none';
+    bgRemoveStatus.style.color = '#64748b';
+    bgRemoveStatus.textContent = 'আসল ছবি ফিরিয়ে আনা হয়েছে।';
+  });
+
+  function drawSuitOverlay(ctx, w, h, style) {
+    if (style === 'none') return;
+    ctx.save();
+    const shoulderY = h * 0.72;
+    const centerX = w * 0.5;
+
+    if (style === 'formal_shirt') {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.12, h);
+      ctx.quadraticCurveTo(centerX, shoulderY - h * 0.04, w * 0.88, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Collar
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(centerX - w * 0.12, shoulderY);
+      ctx.lineTo(centerX, shoulderY + h * 0.14);
+      ctx.lineTo(centerX + w * 0.12, shoulderY);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const jacketColor = style === 'black_suit' ? '#1e293b' : '#1e3a8a';
+      ctx.fillStyle = jacketColor;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.1, h);
+      ctx.quadraticCurveTo(centerX, shoulderY - h * 0.05, w * 0.9, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Inner white shirt V
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(centerX - w * 0.13, shoulderY);
+      ctx.lineTo(centerX, h * 0.96);
+      ctx.lineTo(centerX + w * 0.13, shoulderY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tie
+      ctx.fillStyle = style === 'black_suit' ? '#991b1b' : '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(centerX - w * 0.03, shoulderY + h * 0.04);
+      ctx.lineTo(centerX + w * 0.03, shoulderY + h * 0.04);
+      ctx.lineTo(centerX + w * 0.045, h * 0.95);
+      ctx.lineTo(centerX, h * 0.99);
+      ctx.lineTo(centerX - w * 0.045, h * 0.95);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSinglePhoto(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, w, h);
+
+    if (!userImg) {
+      ctx.fillStyle = bgColor === '#ffffff' ? '#475569' : 'rgba(255,255,255,0.88)';
+      ctx.font = '600 14px Hind Siliguri, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ছবি আপলোড করুন', w / 2, h / 2 - 6);
+      ctx.font = '12px Hind Siliguri, sans-serif';
+      ctx.fillText('Photo Preview', w / 2, h / 2 + 14);
+    } else {
+      ctx.save();
+      ctx.filter = `brightness(${brightnessRange.value}%) contrast(${contrastRange.value}%)`;
+
+      const zoom = Number(zoomRange.value) / 100;
+      const imgRatio = userImg.width / userImg.height;
+      const boxRatio = w / h;
+
+      let drawW, drawH;
+      if (imgRatio > boxRatio) {
+        drawH = h * zoom;
+        drawW = drawH * imgRatio;
+      } else {
+        drawW = w * zoom;
+        drawH = drawW / imgRatio;
+      }
+
+      const dx = (w - drawW) / 2;
+      const dy = (h - drawH) / 2;
+      ctx.drawImage(userImg, dx, dy, drawW, drawH);
+      ctx.restore();
+    }
+
+    drawSuitOverlay(ctx, w, h, suitOverlayEl.value);
+
+    if (cutBorderEl.checked) {
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
+    }
+  }
+
+  function renderPhotoAndSheet() {
+    const spec = sizeSpecs[photoSizeEl.value];
+    photoDimLabel.textContent = spec.label;
+
+    const singleH = 300;
+    const singleW = Math.round(singleH * spec.ratio);
+    singleCanvas.width = singleW;
+    singleCanvas.height = singleH;
+    drawSinglePhoto(singleCtx, singleW, singleH);
+
+    // A4 at 150 DPI for fast crisp rendering (1240 x 1754 px)
+    const A4_W = 1240;
+    const A4_H = 1754;
+    sheetCanvas.width = A4_W;
+    sheetCanvas.height = A4_H;
+
+    sheetCtx.fillStyle = '#ffffff';
+    sheetCtx.fillRect(0, 0, A4_W, A4_H);
+
+    const pxPerMm = 150 / 25.4;
+    const photoW = Math.round(spec.wMm * pxPerMm);
+    const photoH = Math.round(spec.hMm * pxPerMm);
+    const count = Number(sheetCountEl.value);
+
+    const cols = count === 4 ? 2 : count === 6 ? 3 : 4;
+    const rows = Math.ceil(count / cols);
+    const gap = 24;
+
+    const totalGridW = cols * photoW + (cols - 1) * gap;
+    const startX = Math.max(40, Math.round((A4_W - totalGridW) / 2));
+    const startY = 80;
+
+    sheetCtx.fillStyle = '#64748b';
+    sheetCtx.font = '600 18px Inter, sans-serif';
+    sheetCtx.fillText(`Smart Studio Assistant — ${spec.label} (${count} Copies)`, startX, 46);
+
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = photoW;
+    tempCanvas.height = photoH;
+    const tempCtx = tempCanvas.getContext('2d');
+    drawSinglePhoto(tempCtx, photoW, photoH);
+
+    let drawn = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (drawn >= count) break;
+        const x = startX + c * (photoW + gap);
+        const y = startY + r * (photoH + gap);
+        sheetCtx.drawImage(tempCanvas, x, y, photoW, photoH);
+        drawn++;
+      }
+    }
+  }
+
+  document.getElementById('downloadSheetBtn').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'studio-a4-photo-sheet.jpg';
+    link.href = sheetCanvas.toDataURL('image/jpeg', 0.95);
+    link.click();
+  });
+
+  document.getElementById('printSheetBtn').addEventListener('click', () => {
+    window.print();
+  });
+
+  document.getElementById('sendPhotoToCvBtn').addEventListener('click', () => {
+    document.getElementById('outCvPhoto').src = singleCanvas.toDataURL('image/png');
+    document.querySelector('[data-tab="cv"]').click();
+  });
+
+  renderPhotoAndSheet();
+
+  // --- TAB 2: INSTANT CV MAKER ---
+  const cvLangEl = document.getElementById('cvLang');
+  const cvPhotoInput = document.getElementById('cvPhotoInput');
+  const cvFields = [
+    'cvName', 'cvRole', 'cvPhone', 'cvEmail', 'cvAddress',
+    'cvObjective', 'cvEduExam', 'cvEduYear', 'cvEduInst',
+    'cvSkills', 'cvFather', 'cvMother', 'cvDob', 'cvNID'
+  ];
+
+  cvPhotoInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      document.getElementById('outCvPhoto').src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function updateCV() {
+    const isEn = cvLangEl.value === 'en';
+    document.getElementById('lblObj').textContent = isEn ? 'Career Objective' : 'ক্যারিয়ার উদ্দেশ্য';
+    document.getElementById('lblEdu').textContent = isEn ? 'Educational Qualification' : 'শিক্ষাগত যোগ্যতা';
+    document.getElementById('thExam').textContent = isEn ? 'Exam / Degree' : 'পরীক্ষা / ডিগ্রি';
+    document.getElementById('thInst').textContent = isEn ? 'Institution' : 'প্রতিষ্ঠান';
+    document.getElementById('thYear').textContent = isEn ? 'Year & Result' : 'সাল ও ফলাফল';
+    document.getElementById('lblSkills').textContent = isEn ? 'Skills' : 'দক্ষতা';
+    document.getElementById('lblPersonal').textContent = isEn ? 'Personal Information' : 'ব্যক্তিগত পরিচিতি';
+    document.getElementById('lblFather').textContent = isEn ? "Father's Name" : 'পিতার নাম';
+    document.getElementById('lblMother').textContent = isEn ? "Mother's Name" : 'মাতার নাম';
+    document.getElementById('lblDob').textContent = isEn ? 'Date of Birth' : 'জন্ম তারিখ';
+    document.getElementById('lblNid').textContent = isEn ? 'National ID (NID)' : 'জাতীয় পরিচয়পত্র নম্বর';
+
+    document.getElementById('outCvName').textContent = document.getElementById('cvName').value || '—';
+    document.getElementById('outCvRole').textContent = document.getElementById('cvRole').value || '—';
+    document.getElementById('outCvPhone').textContent = '📞 ' + (document.getElementById('cvPhone').value || '—');
+    document.getElementById('outCvEmail').textContent = '✉️ ' + (document.getElementById('cvEmail').value || '—');
+    document.getElementById('outCvAddr').textContent = '📍 ' + (document.getElementById('cvAddress').value || '—');
+    document.getElementById('outCvObj').textContent = document.getElementById('cvObjective').value || '—';
+    document.getElementById('outCvExam').textContent = document.getElementById('cvEduExam').value || '—';
+    document.getElementById('outCvInst').textContent = document.getElementById('cvEduInst').value || '—';
+    document.getElementById('outCvYear').textContent = document.getElementById('cvEduYear').value || '—';
+
+    document.getElementById('outCvFather').textContent = document.getElementById('cvFather').value || '—';
+    document.getElementById('outCvMother').textContent = document.getElementById('cvMother').value || '—';
+    document.getElementById('outCvDob').textContent = document.getElementById('cvDob').value || '—';
+    document.getElementById('outCvNid').textContent = document.getElementById('cvNID').value || '—';
+
+    const skillsWrap = document.getElementById('outCvSkills');
+    skillsWrap.innerHTML = '';
+    const rawSkills = document.getElementById('cvSkills').value.split(',').map(s => s.trim()).filter(Boolean);
+    rawSkills.forEach(sk => {
+      const span = document.createElement('span');
+      span.className = 'meta-pill';
+      span.textContent = sk;
+      skillsWrap.appendChild(span);
+    });
+  }
+
+  cvFields.forEach(id => {
+    document.getElementById(id).addEventListener('input', updateCV);
+  });
+  cvLangEl.addEventListener('change', updateCV);
+  document.getElementById('printCvBtn').addEventListener('click', () => window.print());
+  updateCV();
+
+  // --- TAB 3: JOB APPLICATION 300x300 & 300x80 RESIZER ---
+  const jobPhotoInput = document.getElementById('jobPhotoInput');
+  const jobSignInput = document.getElementById('jobSignInput');
+  const jobPhotoCanvas = document.getElementById('jobPhotoCanvas');
+  const jobSignCanvas = document.getElementById('jobSignCanvas');
+
+  function drawResized(file, canvas, infoElId, filename) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const imgRatio = img.width / img.height;
+        const boxRatio = canvas.width / canvas.height;
+        let dw, dh;
+        if (imgRatio > boxRatio) {
+          dh = canvas.height;
+          dw = dh * imgRatio;
+        } else {
+          dw = canvas.width;
+          dh = dw / imgRatio;
+        }
+        const dx = (canvas.width - dw) / 2;
+        const dy = (canvas.height - dh) / 2;
+        ctx.drawImage(img, dx, dy, dw, dh);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const approxKb = Math.round((dataUrl.length * 3) / 4 / 1024);
+        document.getElementById(infoElId).textContent = `প্রস্তুত (~${approxKb} KB)`;
+
+        const dlBtn = document.getElementById(canvas.id === 'jobPhotoCanvas' ? 'dlJobPhoto' : 'dlJobSign');
+        dlBtn.onclick = () => {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = filename;
+          a.click();
+        };
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  jobPhotoInput.addEventListener('change', e => drawResized(e.target.files[0], jobPhotoCanvas, 'jobPhotoInfo', 'applicant-photo-300x300.jpg'));
+  jobSignInput.addEventListener('change', e => drawResized(e.target.files[0], jobSignCanvas, 'jobSignInfo', 'applicant-signature-300x80.jpg'));
+
+  // --- TAB 4: NID A4 SHEET ---
+  const nidFrontInput = document.getElementById('nidFrontInput');
+  const nidBackInput = document.getElementById('nidBackInput');
+  const nidSheetCanvas = document.getElementById('nidSheetCanvas');
+  const nidCtx = nidSheetCanvas.getContext('2d');
+  let nidFrontImg = null;
+  let nidBackImg = null;
+
+  function loadNidSide(file, target) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        if (target === 'front') nidFrontImg = img;
+        else nidBackImg = img;
+        renderNidSheet();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  nidFrontInput.addEventListener('change', e => loadNidSide(e.target.files[0], 'front'));
+  nidBackInput.addEventListener('change', e => loadNidSide(e.target.files[0], 'back'));
+
+  function renderNidSheet() {
+    const W = nidSheetCanvas.width;
+    const H = nidSheetCanvas.height;
+    nidCtx.fillStyle = '#ffffff';
+    nidCtx.fillRect(0, 0, W, H);
+
+    const pxPerMm = 150 / 25.4;
+    const cardW = Math.round(85.6 * pxPerMm);
+    const cardH = Math.round(54.0 * pxPerMm);
+    const x = Math.round((W - cardW) / 2);
+    const yFront = 180;
+    const yBack = yFront + cardH + 70;
+
+    nidCtx.fillStyle = '#64748b';
+    nidCtx.font = '600 18px Inter, sans-serif';
+    nidCtx.fillText('NID Print Sheet (Standard 85.6mm × 54mm)', x, 130);
+
+    drawCardSlot(nidCtx, x, yFront, cardW, cardH, nidFrontImg, 'NID FRONT SIDE');
+    drawCardSlot(nidCtx, x, yBack, cardW, cardH, nidBackImg, 'NID BACK SIDE');
+  }
+
+  function drawCardSlot(ctx, x, y, w, h, img, placeholderText) {
+    ctx.save();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+
+    if (img) {
+      ctx.drawImage(img, x, y, w, h);
+    } else {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 16px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(placeholderText, x + w / 2, y + h / 2);
+    }
+    ctx.restore();
+  }
+
+  document.getElementById('dlNidSheet').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = 'nid-a4-print.jpg';
+    a.href = nidSheetCanvas.toDataURL('image/jpeg', 0.95);
+    a.click();
+  });
+
+  renderNidSheet();
+</script>
+</body>
+</html>
