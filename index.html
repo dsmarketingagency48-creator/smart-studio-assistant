@@ -270,6 +270,31 @@
     margin-top: 2px;
   }
 
+  /* AI BG Removal Box */
+  .ai-bg-box {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 10px;
+  }
+
+  .btn-ai {
+    background: linear-gradient(135deg, #7c3aed, #4f46e5);
+    border-color: #6d28d9;
+    color: #fff;
+    width: 100%;
+  }
+
+  .btn-ai:hover:not(:disabled) {
+    opacity: 0.94;
+  }
+
+  .btn-ai:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
   /* Swatches */
   .swatches {
     display: flex;
@@ -612,6 +637,17 @@
                 <div class="upload-text">📷 কাস্টমারের ছবি আপলোড করুন</div>
                 <div class="upload-hint">JPG, PNG বা WEBP — ক্লিক করে ছবি সিলেক্ট করুন</div>
               </label>
+
+              <!-- AI Background Removal Control -->
+              <div class="ai-bg-box">
+                <button type="button" class="btn btn-ai btn-sm" id="removeBgBtn">
+                  ✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)
+                </button>
+                <button type="button" class="btn btn-sm" id="resetBgBtn" style="width:100%; margin-top:6px; display:none;">
+                  ↩️ আসল ছবি ফিরিয়ে আনুন
+                </button>
+                <div id="bgRemoveStatus" style="font-size:12px; color:#5b21b6; margin-top:5px; font-weight:600; text-align:center;"></div>
+              </div>
             </div>
 
             <div class="form-row">
@@ -650,7 +686,7 @@
             <div class="form-group">
               <label for="suitOverlay">ফরমাল ড্রেস ওভারলে (Suit Overlay)</label>
               <select id="suitOverlay">
-                <option value="none" selected>কোনো ড্রেস নয়</option>
+                <option value="none" selected>কোনো ড্রেস নয়</option>
                 <option value="black_suit">কালো ব্লেজার + সাদা শার্ট + টাই</option>
                 <option value="navy_suit">নেভি ব্লু স্যুট + হালকা নীল শার্ট</option>
                 <option value="formal_shirt">ফরমাল শার্ট (সাদা কলার)</option>
@@ -703,7 +739,7 @@
           </div>
 
           <div class="notice no-print">
-            <strong>টিপস:</strong> ছবি আপলোড করে ব্রাইটনেস, জুম ও ড্রেস ওভারলে ঠিক করলে নিচের A4 শিটটি একসাথে আপডেট হবে। (ভবিষ্যতে AI ব্যাকগ্রাউন্ড রিমুভ API যুক্ত করলে সম্পূর্ণ স্বয়ংক্রিয় ব্যাকগ্রাউন্ড কাটিং যুক্ত হবে।)
+            <strong>টিপস:</strong> ছবি আপলোড করে <strong>"অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)"</strong> বাটনে ক্লিক করলে ছবির ব্যাকগ্রাউন্ড স্বয়ংক্রিয়ভাবে কেটে যাবে এবং নিচের নীল, সাদা বা লাল কালার ব্যাকগ্রাউন্ড হিসেবে বসে যাবে।
           </div>
 
           <div class="preview-stage">
@@ -765,13 +801,13 @@
           </div>
 
           <div class="form-group">
-            <label for="cvAddress">বর্তমান ও স্থায়ী ঠিকানা</label>
-            <input type="text" id="cvAddress" value="গ্রাম: ঘোড়শাল, ডাকঘর: বোয়ালমারী, ফরিদপুর" />
+            <label for="cvAddress">বর্তমান ও স্থায়ী ঠিকানা</label>
+            <input type="text" id="cvAddress" value="গ্রাম: ঘোড়শাল, ডাকঘর: বোয়ালমারী, ফরিদপুর" />
           </div>
 
           <div class="form-group">
-            <label for="cvObjective">ক্যারিয়ার অবজেক্টিভ / সারসংক্ষেপ</label>
-            <textarea id="cvObjective">দায়িত্বশীলতা ও নিষ্ঠার সাথে প্রতিষ্ঠানের দৈনন্দিন দাপ্তরিক ও কম্পিউটার সংক্রান্ত কাজ নির্ভুলভাবে সম্পন্ন করতে আগ্রহী।</textarea>
+            <label for="cvObjective">ক্যারিয়ার অবজেক্টিভ / সারসংক্ষেপ</label>
+            <textarea id="cvObjective">দায়িত্বশীলতা ও নিষ্ঠার সাথে প্রতিষ্ঠানের দৈনন্দিন দাপ্তরিক ও কম্পিউটার সংক্রান্ত কাজ নির্ভুলভাবে সম্পন্ন করতে আগ্রহী।</textarea>
           </div>
 
           <div class="form-row">
@@ -787,11 +823,11 @@
 
           <div class="form-group">
             <label for="cvEduInst">প্রতিষ্ঠানের নাম</label>
-            <input type="text" id="cvEduInst" value="বোয়ালমারী সরকারি কলেজ, ফরিদপুর" />
+            <input type="text" id="cvEduInst" value="বোয়ালমারী সরকারি কলেজ, ফরিদপুর" />
           </div>
 
           <div class="form-group">
-            <label for="cvSkills">দক্ষতা (কমা দিয়ে লিখুন)</label>
+            <label for="cvSkills">দক্ষতা (কমা দিয়ে লিখুন)</label>
             <input type="text" id="cvSkills" value="MS Word, MS Excel, বাংলা ও ইংরেজি টাইপিং, ইন্টারনেট ব্রাউজিং, ফটো এডিটিং" />
           </div>
 
@@ -812,7 +848,7 @@
               <input type="text" id="cvDob" value="১৫/০৮/২০০৩" />
             </div>
             <div class="form-group">
-              <label for="cvNID">জাতীয় পরিচয়পত্র (NID)</label>
+              <label for="cvNID">জাতীয় পরিচয়পত্র (NID)</label>
               <input type="text" id="cvNID" value="1990000000" />
             </div>
           </div>
@@ -837,15 +873,15 @@
                   <div class="cv-contact">
                     <span id="outCvPhone">📞 01700-000000</span>
                     <span id="outCvEmail">✉️ tariqul.example@gmail.com</span>
-                    <span id="outCvAddr">📍 গ্রাম: ঘোড়শাল, ডাকঘর: বোয়ালমারী, ফরিদপুর</span>
+                    <span id="outCvAddr">📍 গ্রাম: ঘোড়শাল, ডাকঘর: বোয়ালমারী, ফরিদপুর</span>
                   </div>
                 </div>
                 <img id="outCvPhoto" class="cv-photo" alt="CV Photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='105' height='125' viewBox='0 0 105 125'%3E%3Crect width='105' height='125' fill='%23f1f5f9'/%3E%3Ccircle cx='52.5' cy='46' r='20' fill='%23cbd5e1'/%3E%3Cpath d='M18 112c4-22 20-34 34.5-34s30.5 12 34.5 34' fill='%23cbd5e1'/%3E%3C/svg%3E" />
               </div>
 
               <div class="cv-section">
-                <h3 class="cv-sec-title" id="lblObj">ক্যারিয়ার উদ্দেশ্য</h3>
-                <p id="outCvObj" style="margin:0;font-size:13.5px;">দায়িত্বশীলতা ও নিষ্ঠার সাথে প্রতিষ্ঠানের দৈনন্দিন দাপ্তরিক ও কম্পিউটার সংক্রান্ত কাজ নির্ভুলভাবে সম্পন্ন করতে আগ্রহী।</p>
+                <h3 class="cv-sec-title" id="lblObj">ক্যারিয়ার উদ্দেশ্য</h3>
+                <p id="outCvObj" style="margin:0;font-size:13.5px;">দায়িত্বশীলতা ও নিষ্ঠার সাথে প্রতিষ্ঠানের দৈনন্দিন দাপ্তরিক ও কম্পিউটার সংক্রান্ত কাজ নির্ভুলভাবে সম্পন্ন করতে আগ্রহী।</p>
               </div>
 
               <div class="cv-section">
@@ -861,7 +897,7 @@
                   <tbody>
                     <tr>
                       <td id="outCvExam">এইচএসসি (HSC) / সমমান</td>
-                      <td id="outCvInst">বোয়ালমারী সরকারি কলেজ, ফরিদপুর</td>
+                      <td id="outCvInst">বোয়ালমারী সরকারি কলেজ, ফরিদপুর</td>
                       <td id="outCvYear">২০২৪ | GPA 4.50</td>
                     </tr>
                   </tbody>
@@ -890,7 +926,7 @@
                       <td id="outCvDob">১৫/০৮/২০০৩</td>
                     </tr>
                     <tr>
-                      <td style="font-weight:600;" id="lblNid">জাতীয় পরিচয়পত্র নম্বর</td>
+                      <td style="font-weight:600;" id="lblNid">জাতীয় পরিচয়পত্র নম্বর</td>
                       <td id="outCvNid">1990000000</td>
                     </tr>
                   </tbody>
@@ -957,7 +993,7 @@
           </div>
 
           <div class="info-box">
-            বাংলাদেশের সরকারি চাকরির পোর্টাল (যেমন: Teletalk) এবং বিভিন্ন অনলাইন ফরমের জন্য নির্ধারিত পিক্সেল মাপে ছবি ও স্বাক্ষর স্বয়ংক্রিয়ভাবে ফিট করা হয়।
+            বাংলাদেশের সরকারি চাকরির পোর্টাল (যেমন: Teletalk) এবং বিভিন্ন অনলাইন ফরমের জন্য নির্ধারিত পিক্সেল মাপে ছবি ও স্বাক্ষর স্বয়ংক্রিয়ভাবে ফিট করা হয়।
           </div>
         </div>
       </div>
@@ -1011,8 +1047,9 @@
 
   </main>
 
-<script>
-(function() {
+<script type="module">
+  import { removeBackground } from "https://esm.sh/@imgly/background-removal@1.4.5";
+
   // Tab switching
   const tabBtns = document.querySelectorAll('.tab-btn');
   const tabPanels = document.querySelectorAll('.tab-panel');
@@ -1027,6 +1064,10 @@
 
   // --- TAB 1: PHOTO STUDIO & A4 SHEET ---
   const photoInput = document.getElementById('photoInput');
+  const removeBgBtn = document.getElementById('removeBgBtn');
+  const resetBgBtn = document.getElementById('resetBgBtn');
+  const bgRemoveStatus = document.getElementById('bgRemoveStatus');
+
   const photoSizeEl = document.getElementById('photoSize');
   const sheetCountEl = document.getElementById('sheetCount');
   const suitOverlayEl = document.getElementById('suitOverlay');
@@ -1045,6 +1086,8 @@
 
   let bgColor = '#1d6fd8';
   let userImg = null;
+  let originalUserImg = null;
+  let uploadedPhotoFile = null;
 
   const sizeSpecs = {
     passport: { wMm: 40, hMm: 50, label: '40mm × 50mm', ratio: 40 / 50 },
@@ -1086,16 +1129,68 @@
   photoInput.addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file) return;
+    uploadedPhotoFile = file;
+    bgRemoveStatus.textContent = '';
+    resetBgBtn.style.display = 'none';
+
     const reader = new FileReader();
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
         userImg = img;
+        originalUserImg = img;
         renderPhotoAndSheet();
       };
       img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
+  });
+
+  // AI Background Removal Handler
+  removeBgBtn.addEventListener('click', async () => {
+    if (!uploadedPhotoFile) {
+      bgRemoveStatus.style.color = '#dc2626';
+      bgRemoveStatus.textContent = '⚠️ আগে কাস্টমারের একটি ছবি আপলোড করুন!';
+      return;
+    }
+
+    try {
+      removeBgBtn.disabled = true;
+      removeBgBtn.textContent = '⏳ প্রসেসিং হচ্ছে...';
+      bgRemoveStatus.style.color = '#1d4ed8';
+      bgRemoveStatus.textContent = 'AI ব্যাকগ্রাউন্ড কাটছে (প্রথমবার ১০-১৫ সেকেন্ড লাগতে পারে)...';
+
+      const transparentBlob = await removeBackground(uploadedPhotoFile);
+      const transparentUrl = URL.createObjectURL(transparentBlob);
+
+      const cleanImg = new Image();
+      cleanImg.onload = () => {
+        userImg = cleanImg;
+        renderPhotoAndSheet();
+        bgRemoveStatus.style.color = '#0f766e';
+        bgRemoveStatus.textContent = '✅ ব্যাকগ্রাউন্ড রিমুভ সম্পন্ন! এখন নিচ থেকে পছন্দের রঙ দিন।';
+        resetBgBtn.style.display = 'inline-flex';
+        removeBgBtn.disabled = false;
+        removeBgBtn.textContent = '✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)';
+      };
+      cleanImg.src = transparentUrl;
+    } catch (err) {
+      console.error('BG Removal Error:', err);
+      bgRemoveStatus.style.color = '#dc2626';
+      bgRemoveStatus.textContent = '❌ ব্যাকগ্রাউন্ড রিমুভ করতে সমস্যা হয়েছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।';
+      removeBgBtn.disabled = false;
+      removeBgBtn.textContent = '✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)';
+    }
+  });
+
+  // Restore Original Image
+  resetBgBtn.addEventListener('click', () => {
+    if (!originalUserImg) return;
+    userImg = originalUserImg;
+    renderPhotoAndSheet();
+    resetBgBtn.style.display = 'none';
+    bgRemoveStatus.style.color = '#64748b';
+    bgRemoveStatus.textContent = 'আসল ছবি ফিরিয়ে আনা হয়েছে।';
   });
 
   function drawSuitOverlay(ctx, w, h, style) {
@@ -1215,22 +1310,19 @@
     sheetCtx.fillStyle = '#ffffff';
     sheetCtx.fillRect(0, 0, A4_W, A4_H);
 
-    // Convert mm to px at 150 DPI (1 inch = 25.4 mm -> px = mm * 150 / 25.4)
     const pxPerMm = 150 / 25.4;
     const photoW = Math.round(spec.wMm * pxPerMm);
     const photoH = Math.round(spec.hMm * pxPerMm);
     const count = Number(sheetCountEl.value);
 
-    const cols = count === 4 ? 2 : count === 6 ? 3 : count <= 12 ? 4 : 4;
+    const cols = count === 4 ? 2 : count === 6 ? 3 : 4;
     const rows = Math.ceil(count / cols);
     const gap = 24;
 
     const totalGridW = cols * photoW + (cols - 1) * gap;
-    const totalGridH = rows * photoH + (rows - 1) * gap;
     const startX = Math.max(40, Math.round((A4_W - totalGridW) / 2));
     const startY = 80;
 
-    // Header label on sheet
     sheetCtx.fillStyle = '#64748b';
     sheetCtx.font = '600 18px Inter, sans-serif';
     sheetCtx.fillText(`Smart Studio Assistant — ${spec.label} (${count} Copies)`, startX, 46);
@@ -1292,7 +1384,7 @@
 
   function updateCV() {
     const isEn = cvLangEl.value === 'en';
-    document.getElementById('lblObj').textContent = isEn ? 'Career Objective' : 'ক্যারিয়ার উদ্দেশ্য';
+    document.getElementById('lblObj').textContent = isEn ? 'Career Objective' : 'ক্যারিয়ার উদ্দেশ্য';
     document.getElementById('lblEdu').textContent = isEn ? 'Educational Qualification' : 'শিক্ষাগত যোগ্যতা';
     document.getElementById('thExam').textContent = isEn ? 'Exam / Degree' : 'পরীক্ষা / ডিগ্রি';
     document.getElementById('thInst').textContent = isEn ? 'Institution' : 'প্রতিষ্ঠান';
@@ -1302,7 +1394,7 @@
     document.getElementById('lblFather').textContent = isEn ? "Father's Name" : 'পিতার নাম';
     document.getElementById('lblMother').textContent = isEn ? "Mother's Name" : 'মাতার নাম';
     document.getElementById('lblDob').textContent = isEn ? 'Date of Birth' : 'জন্ম তারিখ';
-    document.getElementById('lblNid').textContent = isEn ? 'National ID (NID)' : 'জাতীয় পরিচয়পত্র নম্বর';
+    document.getElementById('lblNid').textContent = isEn ? 'National ID (NID)' : 'জাতীয় পরিচয়পত্র নম্বর';
 
     document.getElementById('outCvName').textContent = document.getElementById('cvName').value || '—';
     document.getElementById('outCvRole').textContent = document.getElementById('cvRole').value || '—';
@@ -1353,7 +1445,6 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Cover fit into target canvas
         const imgRatio = img.width / img.height;
         const boxRatio = canvas.width / canvas.height;
         let dw, dh;
@@ -1420,10 +1511,9 @@
     nidCtx.fillStyle = '#ffffff';
     nidCtx.fillRect(0, 0, W, H);
 
-    // Standard NID size: 85.6mm x 54mm at 150 DPI
     const pxPerMm = 150 / 25.4;
-    const cardW = Math.round(85.6 * pxPerMm); // ~505 px
-    const cardH = Math.round(54.0 * pxPerMm); // ~319 px
+    const cardW = Math.round(85.6 * pxPerMm);
+    const cardH = Math.round(54.0 * pxPerMm);
     const x = Math.round((W - cardW) / 2);
     const yFront = 180;
     const yBack = yFront + cardH + 70;
@@ -1463,7 +1553,6 @@
   });
 
   renderNidSheet();
-})();
 </script>
 </body>
 </html>
