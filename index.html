@@ -211,6 +211,7 @@
   }
 
   input[type="text"],
+  input[type="password"],
   input[type="email"],
   input[type="tel"],
   input[type="number"],
@@ -640,6 +641,10 @@
 
               <!-- Fast API Background Removal Control -->
               <div class="ai-bg-box">
+                <div style="margin-bottom:8px;">
+                  <label for="apiKeyInput" style="font-size:11.5px; color:#5b21b6; margin-bottom:3px;">remove.bg API Key (একবার বসালেই সেভ থাকবে):</label>
+                  <input type="password" id="apiKeyInput" placeholder="এখানে আপনার API Key পেস্ট করুন..." style="padding:6px 9px; font-size:12.5px;" />
+                </div>
                 <button type="button" class="btn btn-ai btn-sm" id="removeBgBtn">
                   ⚡ ১-৩ সেকেন্ডে ব্যাকগ্রাউন্ড রিমুভ করুন
                 </button>
@@ -976,4 +981,122 @@
 
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">রিসাই
+            <h2 class="card-title">রিসাইজড প্রিভিউ</h2>
+            <span class="badge">Teletalk / Govt Portal Ready</span>
+          </div>
+
+          <div class="preview-stage" style="gap:24px;">
+            <div class="single-photo-box">
+              <canvas id="jobPhotoCanvas" width="300" height="300" style="border:1px solid #cbd5e1;background:#fff;width:180px;height:180px;"></canvas>
+              <span style="font-size:12.5px;font-weight:600;">ছবি: 300 × 300 px</span>
+            </div>
+
+            <div class="single-photo-box">
+              <canvas id="jobSignCanvas" width="300" height="80" style="border:1px solid #cbd5e1;background:#fff;width:270px;height:72px;"></canvas>
+              <span style="font-size:12.5px;font-weight:600;">স্বাক্ষর: 300 × 80 px</span>
+            </div>
+          </div>
+
+          <div class="info-box">
+            বাংলাদেশের সরকারি চাকরির পোর্টাল (যেমন: Teletalk) এবং বিভিন্ন অনলাইন ফরমের জন্য নির্ধারিত পিক্সেল মাপে ছবি ও স্বাক্ষর স্বয়ংক্রিয়ভাবে ফিট করা হয়।
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: NID PRINT LAYOUT -->
+    <section class="tab-panel" id="tab-nid">
+      <div class="grid-2">
+        <div class="card no-print">
+          <div class="card-header">
+            <h2 class="card-title">NID সামনের ও পেছনের পাশ</h2>
+            <span class="badge">85.6mm × 54mm</span>
+          </div>
+
+          <div class="form-group">
+            <label class="upload-box" for="nidFrontInput">
+              <input type="file" id="nidFrontInput" accept="image/*" />
+              <div class="upload-text">🪪 NID সামনের পাশ আপলোড করুন</div>
+              <div class="upload-hint">Front Side</div>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label class="upload-box" for="nidBackInput">
+              <input type="file" id="nidBackInput" accept="image/*" />
+              <div class="upload-text">🪪 NID পেছনের পাশ আপলোড করুন</div>
+              <div class="upload-hint">Back Side</div>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="dlNidSheet">⬇️ NID A4 শিট ডাউনলোড</button>
+            <button type="button" class="btn btn-success" onclick="window.print()">🖨️ প্রিন্ট করুন</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header no-print">
+            <h2 class="card-title">A4 কাগজে NID সাজানো প্রিভিউ</h2>
+            <span class="badge">Standard Card Size</span>
+          </div>
+
+          <div class="preview-stage">
+            <div class="sheet-wrapper">
+              <canvas id="nidSheetCanvas" class="sheet-canvas" width="1240" height="1754"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+(function() {
+  // Tab switching
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const tabPanels = document.querySelectorAll('.tab-panel');
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabBtns.forEach(b => b.classList.remove('active'));
+      tabPanels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // --- TAB 1: PHOTO STUDIO & A4 SHEET ---
+  const photoInput = document.getElementById('photoInput');
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const removeBgBtn = document.getElementById('removeBgBtn');
+  const resetBgBtn = document.getElementById('resetBgBtn');
+  const bgRemoveStatus = document.getElementById('bgRemoveStatus');
+
+  // Load & auto-save API key in browser storage
+  const savedKey = localStorage.getItem('studio_removebg_key') || '';
+  if (savedKey) apiKeyInput.value = savedKey;
+  apiKeyInput.addEventListener('input', () => {
+    localStorage.setItem('studio_removebg_key', apiKeyInput.value.trim());
+  });
+
+  const photoSizeEl = document.getElementById('photoSize');
+  const sheetCountEl = document.getElementById('sheetCount');
+  const suitOverlayEl = document.getElementById('suitOverlay');
+  const brightnessRange = document.getElementById('brightnessRange');
+  const contrastRange = document.getElementById('contrastRange');
+  const zoomRange = document.getElementById('zoomRange');
+  const cutBorderEl = document.getElementById('cutBorder');
+  const customBgColor = document.getElementById('customBgColor');
+  const swatches = document.querySelectorAll('#bgSwatches .swatch');
+
+  const singleCanvas = document.getElementById('singlePhotoCanvas');
+  const singleCtx = singleCanvas.getContext('2d');
+  const sheetCanvas = document.getElementById('a4SheetCanvas');
+  const sheetCtx = sheetCanvas.getContext('2d');
+  const photoDimLabel = document.getElementById('photoDimLabel');
+
+  let bgColor = '#1d6fd8';
+  let userImg = null;
+  let originalUserImg = null;
+  let
