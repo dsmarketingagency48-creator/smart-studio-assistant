@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>স্মার্ট স্টুডিও অ্যাসিস্ট্যান্ট — Smart Studio Assistant</title>
+<link rel="icon" type="image/jpeg" href="Gemini_Generated_Image_p8n2p6p8n2p6p8n2.jpeg" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,9 +13,9 @@
     --bg: #f4f6fb;
     --surface: #ffffff;
     --surface-2: #f8fafc;
-    --border: #e2e8f0;
+    --border: #cbd5e1;
     --text: #0f172a;
-    --muted: #64748b;
+    --muted: #475569;
     --primary: #1d4ed8;
     --primary-hover: #1e40af;
     --primary-soft: #eff6ff;
@@ -23,7 +24,7 @@
     --warning-soft: #fffbeb;
     --warning-border: #fcd34d;
     --radius: 12px;
-    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 20px rgba(15, 23, 42, 0.04);
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08), 0 8px 28px rgba(29, 78, 216, 0.06);
   }
 
   * {
@@ -33,18 +34,21 @@
   body {
     margin: 0;
     font-family: 'Hind Siliguri', 'Inter', sans-serif;
-    background: var(--bg);
+    background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 50%, #ede9fe 100%);
+    min-height: 100vh;
     color: var(--text);
     line-height: 1.5;
   }
 
   /* Topbar */
   .topbar {
-    background: var(--surface);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
     z-index: 30;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
   }
 
   .topbar-inner {
@@ -64,17 +68,14 @@
     gap: 12px;
   }
 
-  .brand-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
-    display: grid;
-    place-items: center;
-    color: #fff;
-    font-weight: 700;
-    font-size: 18px;
-    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+  .brand-logo-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1.5px solid #bfdbfe;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+    background: #fff;
   }
 
   .brand-title {
@@ -82,6 +83,7 @@
     font-weight: 700;
     margin: 0;
     line-height: 1.2;
+    color: #0f172a;
   }
 
   .brand-sub {
@@ -118,13 +120,13 @@
 
   .tab-btn:hover {
     color: var(--text);
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.85);
   }
 
   .tab-btn.active {
-    background: var(--surface);
-    color: var(--primary);
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
   }
 
   /* Main Container */
@@ -157,7 +159,7 @@
 
   .card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid rgba(203, 213, 225, 0.85);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     padding: 18px;
@@ -174,7 +176,7 @@
     gap: 10px;
     margin-bottom: 14px;
     padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid #e2e8f0;
   }
 
   .card-title {
@@ -241,7 +243,7 @@
   }
 
   .upload-box {
-    border: 1.5px dashed #93c5fd;
+    border: 1.5px dashed #60a5fa;
     background: var(--primary-soft);
     border-radius: 10px;
     padding: 14px;
@@ -567,7 +569,7 @@
   /* Print Rules */
   @media print {
     body {
-      background: #fff;
+      background: #fff !important;
     }
     .topbar,
     .no-print {
@@ -603,7 +605,7 @@
   <header class="topbar no-print">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-logo">S</div>
+        <img src="Gemini_Generated_Image_p8n2p6p8n2p6p8n2.jpeg" alt="Smart Studio Assistant Logo" class="brand-logo-img" />
         <div>
           <h1 class="brand-title">স্মার্ট স্টুডিও অ্যাসিস্ট্যান্ট</h1>
           <p class="brand-sub">ফটো স্টুডিও ও কম্পিউটার দোকানের দ্রুত কাজের টুলকিট</p>
@@ -644,7 +646,7 @@
                   ✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)
                 </button>
                 <button type="button" class="btn btn-sm" id="resetBgBtn" style="width:100%; margin-top:6px; display:none;">
-                  ↩️ আসল ছবি ফিরিয়ে আনুন
+                  ↩️ আসল ছবি ফিরিয়ে আনুন
                 </button>
                 <div id="bgRemoveStatus" style="font-size:12px; color:#5b21b6; margin-top:5px; font-weight:600; text-align:center;"></div>
               </div>
@@ -1177,7 +1179,7 @@
     } catch (err) {
       console.error('BG Removal Error:', err);
       bgRemoveStatus.style.color = '#dc2626';
-      bgRemoveStatus.textContent = '❌ ব্যাকগ্রাউন্ড রিমুভ করতে সমস্যা হয়েছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।';
+      bgRemoveStatus.textContent = '❌ ব্যাকগ্রাউন্ড রিমুভ করতে সমস্যা হয়েছে। ইন্টারনেট চেক করে আবার চেষ্টা করুন।';
       removeBgBtn.disabled = false;
       removeBgBtn.textContent = '✨ অটো ব্যাকগ্রাউন্ড রিমুভ করুন (AI)';
     }
@@ -1190,7 +1192,7 @@
     renderPhotoAndSheet();
     resetBgBtn.style.display = 'none';
     bgRemoveStatus.style.color = '#64748b';
-    bgRemoveStatus.textContent = 'আসল ছবি ফিরিয়ে আনা হয়েছে।';
+    bgRemoveStatus.textContent = 'আসল ছবি ফিরিয়ে আনা হয়েছে।';
   });
 
   function drawSuitOverlay(ctx, w, h, style) {
